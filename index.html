@@ -668,7 +668,7 @@
   <aside class="notes-panel" id="notesPanel"></aside>
 </div>
 
-<footer class="app-hidden" id="siteFooter">tự học mỗi ngày, đều đặn mỗi tuần · tiến độ lưu trên trình duyệt, đồng bộ qua GitHub Gist (☁️) · bản v102</footer>
+<footer class="app-hidden" id="siteFooter">tự học mỗi ngày, đều đặn mỗi tuần · tiến độ lưu trên trình duyệt, đồng bộ qua GitHub Gist (☁️) · bản v103</footer>
 
 <script>
 /* ============ ALGORITHM PROBLEMS BANK ============ */
@@ -4889,6 +4889,7 @@ function loadProfileData(){
   }
   syncLop4WithLop6AndResetLop7Once();
   mergeLop4IntoLop6Once();
+  fixMergeLop46V2();
   currentTrack = 'fe'; currentWeek = 0; currentDay = 0; currentNoteTab = 0; currentGeneratedQuiz = null; currentExtraProblem = 0;
 }
 function noteKey(tabIdx){ return `${currentTrack}:${currentWeek}:${tabIdx}`; }
@@ -5322,9 +5323,6 @@ function mergeLop4IntoLop6Once(){
   Object.keys(teachingData.sessions).forEach(k => {
     const [dk, g] = k.split('|');
     if (g === 'lop4') {
-      // buổi tháng 11+ của Lớp 4 trùng ngày với lịch Lớp 6: gộp sang nếu Lớp 6 chưa có dữ liệu
-      const k6 = dk + '|lop6';
-      if (dk >= cutoff && !teachingData.sessions[k6]) teachingData.sessions[k6] = teachingData.sessions[k];
       delete teachingData.sessions[k];
     } else if (g === 'lop6' && dk < cutoff) delete teachingData.sessions[k];
   });
@@ -5333,6 +5331,23 @@ function mergeLop4IntoLop6Once(){
     if (teachingData.payments.lop6) teachingData.payments.lop6 = teachingData.payments.lop6.filter(p => p.to >= cutoff);
   }
   teachingData.didMergeLop46V1 = true;
+  saveTeachingData();
+}
+// Sửa v102: bản gộp đầu tiên đã chép nhầm buổi Lớp 4 tháng 11 sang Lớp 4 & 6 (làm đếm dư). Chạy 1 lần để bỏ phần chép nhầm.
+function fixMergeLop46V2(){
+  if (teachingData.didFixMerge46V2) return;
+  let bk = null;
+  try { bk = JSON.parse(localStorage.getItem(pKey('teaching-backup-before-merge46')) || 'null'); } catch(e){}
+  const bs = bk && bk.sessions ? bk.sessions : null;
+  Object.keys(teachingData.sessions).forEach(k => {
+    const [dk, g] = k.split('|');
+    if (g !== 'lop6') return;
+    const day = new Date(dk + 'T00:00:00').getDay();
+    const validSlot = day === 2 || day === 4 || day === 6;
+    const fromLop4 = bs && !bs[k] && bs[dk + '|lop4'];
+    if (!validSlot || fromLop4) delete teachingData.sessions[k];
+  });
+  teachingData.didFixMerge46V2 = true;
   saveTeachingData();
 }
 let teachingStatsRange = (() => { const n = new Date(); const p = x => String(x).padStart(2,'0'); const last = new Date(n.getFullYear(), n.getMonth()+1, 0);
