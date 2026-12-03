@@ -668,7 +668,7 @@
   <aside class="notes-panel" id="notesPanel"></aside>
 </div>
 
-<footer class="app-hidden" id="siteFooter">tự học mỗi ngày, đều đặn mỗi tuần · tiến độ lưu trên trình duyệt, đồng bộ qua GitHub Gist (☁️) · bản v104</footer>
+<footer class="app-hidden" id="siteFooter">tự học mỗi ngày, đều đặn mỗi tuần · tiến độ lưu trên trình duyệt, đồng bộ qua GitHub Gist (☁️) · bản v105</footer>
 
 <script>
 /* ============ ALGORITHM PROBLEMS BANK ============ */
@@ -4890,6 +4890,7 @@ function loadProfileData(){
   syncLop4WithLop6AndResetLop7Once();
   mergeLop4IntoLop6Once();
   fixMergeLop46V2();
+  clearLop46DataOnce();
   currentTrack = 'fe'; currentWeek = 0; currentDay = 0; currentNoteTab = 0; currentGeneratedQuiz = null; currentExtraProblem = 0;
 }
 function noteKey(tabIdx){ return `${currentTrack}:${currentWeek}:${tabIdx}`; }
@@ -5348,6 +5349,15 @@ function fixMergeLop46V2(){
     if (!validSlot || fromLop4) delete teachingData.sessions[k];
   });
   teachingData.didFixMerge46V2 = true;
+  saveTeachingData();
+}
+// Chạy 1 lần (theo yêu cầu): xóa sạch dữ liệu Lớp 4 & 6 (buổi đã dạy, ghi chú, đợt thu tiền). Lớp 7, Lớp 9 giữ nguyên.
+function clearLop46DataOnce(){
+  if (teachingData.didClearLop46V3) return;
+  try { localStorage.setItem(pKey('teaching-backup-before-clear46'), JSON.stringify(teachingData)); } catch(e){}
+  Object.keys(teachingData.sessions).forEach(k => { const g = k.split('|')[1]; if (g === 'lop6' || g === 'lop4') delete teachingData.sessions[k]; });
+  if (teachingData.payments) { delete teachingData.payments.lop6; delete teachingData.payments.lop4; }
+  teachingData.didClearLop46V3 = true;
   saveTeachingData();
 }
 let teachingStatsRange = (() => { const n = new Date(); const p = x => String(x).padStart(2,'0'); const last = new Date(n.getFullYear(), n.getMonth()+1, 0);
